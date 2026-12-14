@@ -17,6 +17,11 @@ Grid operators, utilities and energy traders all need to know tomorrow's demand:
 
 Only public open data is used.
 
+### Data notes
+
+- The repeated hours at the October daylight-saving change appears only once in eCO2mix, so two-half hours per year are missing (00:00 and 00:30 UTC).
+- All timestamps are stored in UTC; calendar features are computed in Paris local time.
+
 ## Plan
 
 1. Download and clean the data — done
