@@ -20,9 +20,10 @@ OPEN_METEO_ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 # so we accept several spellings and map them to one clean name.
 DATETIME_CANDIDATES = ["date_heure", "Date et Heure", "date_et_heure"]
 CONSUMPTION_CANDIDATES = ["consommation", "Consommation (MW)", "consommation_mw"]
+FORECAST_J1_CANDIDATES = ["prevision_j1", "Prévision J-1 (MW)"]
 
 # Five large cities spread across France. Equal weights for now:
-# weighting them by population is one of your improvements to make.
+# weighting them by population is one of the improvements to make.
 CITIES = {
     "paris": (48.8566, 2.3522),
     "lyon": (45.7640, 4.8357),
@@ -42,7 +43,7 @@ def _find_column(df: pd.DataFrame, candidates: list[str]) -> str:
 
 
 def normalize_eco2mix(raw: pd.DataFrame) -> pd.DataFrame:
-    """Return one row per timestamp (UTC) with a single column `load_mw`.
+    """Return one row per timestamp (UTC) with `load_mw` and, if available, `forecast_j1_mw`.
 
     The raw file mixes half-hourly actuals with quarter-hourly forecasts,
     so rows without an actual consumption value are dropped.
@@ -56,6 +57,12 @@ def normalize_eco2mix(raw: pd.DataFrame) -> pd.DataFrame:
             "load_mw": pd.to_numeric(raw[load_col], errors="coerce"),
         }
     )
+
+    # RTE's own day-ahead forecast, kept for the final comparison
+    forecast_col = next((c for c in FORECAST_J1_CANDIDATES if c in raw.columns), None)
+    if forecast_col is not None:
+        df["forecast_j1_mw"] = pd.to_numeric(raw[forecast_col], errors="coerce")
+
     df = df.dropna(subset=["load_mw"])
     df = df.drop_duplicates(subset="timestamp").sort_values("timestamp")
     return df.set_index("timestamp")
