@@ -6,6 +6,7 @@ Only public open data is used. Nothing here comes from RTE internal systems.
 from __future__ import annotations
 
 import io
+from pathlib import Path
 
 import pandas as pd
 import requests
@@ -15,6 +16,9 @@ ECO2MIX_EXPORT_URL = (
     "eco2mix-national-cons-def/exports/csv"
 )
 OPEN_METEO_ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+# Absolute path, so scripts and notebooks find the data wherever they run from.
+PROJECT_ROOT = Path(__file__).resolve().parents[2]  # data.py -> demand_forecast -> src -> root
+RAW_DIR = PROJECT_ROOT / "data" / "raw"
 
 # Column names can differ between the API export and the website download,
 # so we accept several spellings and map them to one clean name.
@@ -70,7 +74,16 @@ def normalize_eco2mix(raw: pd.DataFrame) -> pd.DataFrame:
 
 def fetch_eco2mix(timeout: int = 120) -> pd.DataFrame:
     """Download the full consolidated eCO2mix national dataset (since 2012)."""
-    response = requests.get(ECO2MIX_EXPORT_URL, params={"delimiter": ";"}, timeout=timeout)
+     # Only the 3 columns we use, instead of the 37 in the dataset.
+    response = requests.get(
+        ECO2MIX_EXPORT_URL,
+        params={
+            "delimiter" : ",",
+            "select" : "date_heure,consommation,prevision_j1",
+        },
+        timeout=timeout,
+    )
+
     response.raise_for_status()
     raw = pd.read_csv(io.StringIO(response.text), sep=";")
     print(f"eCO2mix: {len(raw):,} raw rows, columns: {list(raw.columns)}")

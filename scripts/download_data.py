@@ -5,11 +5,8 @@ Usage:
 """
 
 import argparse
-from pathlib import Path
 
-from demand_forecast.data import fetch_eco2mix, fetch_weather
-
-RAW_DIR = Path("data/raw")
+from demand_forecast.data import RAW_DIR, fetch_eco2mix, fetch_weather
 
 
 def main() -> None:
@@ -25,7 +22,11 @@ def main() -> None:
     load.to_csv(RAW_DIR / "eco2mix_load.csv")
     print(f"Load: {len(load):,} rows from {load.index.min()} to {load.index.max()}")
 
-    weather = fetch_weather(args.start, args.end)
+    # Ask for weather only over the dates where we actually have consumption.
+    weather = fetch_weather(
+        load.index.min().strftime("%Y-%m-%d"),
+        load.index.max().strftime("%Y-%m-%d"),
+    )
     weather.to_csv(RAW_DIR / "weather.csv")
     print(f"Weather: {len(weather):,} hourly rows")
 
